@@ -1,0 +1,41 @@
+name: Storybook verification
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  storybook:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: storybook
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: storybook/.node-version
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Install Chromium and system dependencies
+        run: npm run install:chromium -- --with-deps
+      - name: Typecheck, build, and run Chromium interactions and axe
+        run: npm test 2>&1 | tee catalog-ci.log
+      - name: Retain failure diagnostics
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: storybook-diagnostics
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            storybook/catalog-ci.log
+            storybook/playwright-report/
+            storybook/test-results/

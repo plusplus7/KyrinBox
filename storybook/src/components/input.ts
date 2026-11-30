@@ -5,6 +5,7 @@ type FieldOptions = {
   labelParent?: HTMLElement;
   help?: Copy;
   describedBy?: HTMLElement;
+  clearErrorWhen?: (value: string) => boolean;
 };
 
 let sequence = 0;
@@ -47,7 +48,9 @@ export function labeledField<T extends Control>(
   error.hidden = true;
   parent.append(error);
   fields.set(control, { help: description?.id, error });
-  control.addEventListener("input", () => clearFieldError(control));
+  control.addEventListener("input", () => {
+    if (options.clearErrorWhen?.(control.value) ?? true) clearFieldError(control);
+  });
   return control;
 }
 

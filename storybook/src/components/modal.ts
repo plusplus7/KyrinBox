@@ -40,11 +40,20 @@ export class Modal {
     const actions = doc.createElement("div");
     actions.className = "confirmation-actions";
     dialog.append(title, description, actions);
+    const updateDescriptionTabStop = () => {
+      description.tabIndex =
+        description.scrollHeight > description.clientHeight ? 0 : -1;
+    };
+    const resize = new ResizeObserver(() => {
+      if (description.isConnected) updateDescriptionTabStop();
+      else resize.disconnect();
+    });
 
     return new Promise((resolve) => {
       const finish = (accepted: boolean, restore = true) => {
         if (this.finish !== finish) return;
         this.finish = undefined;
+        resize.disconnect();
         // Removing the host dialog without closing skips the
         // native focus restoration when the host is being dismissed.
         if (restore) dialog.close();
@@ -75,17 +84,23 @@ export class Modal {
       dialog.addEventListener("keydown", (event) => {
         if (event.key === "Escape") event.stopPropagation();
         if (event.key !== "Tab") return;
-        // Keep both actions reachable even when the browser or OS excludes
-        // native buttons from its default Tab order.
+        // Keep the actions reachable even when the browser or OS excludes
+        // native buttons from its default Tab order. Include scrollable copy.
         event.preventDefault();
-        const focused = doc.activeElement;
-        if (focused === cancel) confirm.focus();
-        else if (focused === confirm) cancel.focus();
-        else (event.shiftKey ? confirm : cancel).focus();
+        const stops =
+          description.tabIndex === 0
+            ? [description, cancel, confirm]
+            : [cancel, confirm];
+        const index = stops.findIndex((stop) => stop === doc.activeElement);
+        const step = event.shiftKey ? -1 : 1;
+        const from = index < 0 && event.shiftKey ? 0 : index;
+        stops[(from + step + stops.length) % stops.length].focus();
       });
       this.host.append(dialog);
       dialog.showModal();
-      cancel.focus();
+      updateDescriptionTabStop();
+      resize.observe(description);
+      cancel.focus({ preventScroll: true });
     });
   }
 }

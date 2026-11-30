@@ -371,6 +371,10 @@ textarea[aria-invalid="true"] {
   box-shadow: 0 12px 36px rgb(32 51 64 / 20%);
   overflow-wrap: anywhere;
 }
+.confirmation-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
 .confirmation-dialog::backdrop {
   background: rgb(32 51 64 / 60%);
 }
@@ -381,6 +385,8 @@ textarea[aria-invalid="true"] {
 .confirmation-dialog p {
   margin: 0;
   color: var(--muted);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .confirmation-actions {
   display: flex;

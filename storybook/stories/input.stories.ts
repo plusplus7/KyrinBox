@@ -7,12 +7,16 @@ import {
   labeledField,
   setFieldError,
 } from "../src/components/input";
-import { bilingual, setLocale, setText } from "../src/i18n";
+import { bilingual, bindLocaleSelect, setText } from "../src/i18n";
 import { canvas, group, validationCopy } from "./examples";
 
 const meta = { title: "Components/Input" } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+function hasProjectName(value: string) {
+  return value.trim().length > 0;
+}
 
 export const Controls: Story = {
   render() {
@@ -21,11 +25,12 @@ export const Controls: Story = {
     const validation = validationCopy();
     const name = field(bilingual("Project name", "项目名称"), row(), "text", {
       help: validation.help,
+      clearErrorWhen: hasProjectName,
     });
     button(row(), bilingual("Validate project name", "验证项目名称"), {
       variant: "secondary",
       action() {
-        if (!name.value.trim()) setFieldError(name, validation.error);
+        if (!hasProjectName(name.value)) setFieldError(name, validation.error);
       },
     }).dataset.testid = "validate";
     field(bilingual("Passphrase", "口令"), row(), "password").dataset.testid =
@@ -63,8 +68,7 @@ export const Controls: Story = {
     );
     language.options[0].lang = "en";
     language.options[1].lang = "zh-CN";
-    language.value = document.documentElement.lang;
-    language.onchange = () => setLocale(language.value);
+    bindLocaleSelect(language);
     labeledField(
       row(),
       bilingual("Preview language", "预览语言"),

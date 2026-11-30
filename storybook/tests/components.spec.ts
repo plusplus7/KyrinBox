@@ -9,7 +9,12 @@ const locales = [
     saved: "Changes saved.",
     failed: "The example request failed.",
     project: "Project name",
+    notes: "Notes",
+    password: "Passphrase",
     includeNotes: "Include notes",
+    file: "Text file",
+    final: "Final",
+    toolbar: "English",
     help: "Use a name you recognize.",
     invalid: "Enter a project name.",
     delete: "Delete sample",
@@ -30,7 +35,12 @@ const locales = [
     saved: "更改已保存。",
     failed: "示例请求失败。",
     project: "项目名称",
+    notes: "备注",
+    password: "口令",
     includeNotes: "包含备注",
+    file: "文本文件",
+    final: "定稿",
+    toolbar: "简体中文",
     help: "请使用你能识别的名称。",
     invalid: "请输入项目名称。",
     delete: "删除示例",
@@ -44,6 +54,7 @@ const locales = [
     loaded: "项目已加载。",
   },
 ] as const;
+type TestLocale = (typeof locales)[number];
 
 test.beforeEach(async ({ context, baseURL }) => {
   await context.route("**/*", (route) =>
@@ -115,19 +126,79 @@ test("the static preview loads locally bundled fonts and control styles", async 
   ).toBeFocused();
 });
 
-test("the catalog manager opens a story and switches its preview language", async ({
+test("the manager toolbar and canvas translate the mounted form in both directions", async ({
   page,
 }) => {
   await page.goto("/?path=/story/components-input--controls");
   const preview = page.frameLocator("#storybook-preview-iframe");
-  await expect(
-    preview.getByRole("textbox", { name: "Project name" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Preview language" }).click();
-  await page.getByText("简体中文", { exact: true }).click();
-  await expect(
-    preview.getByRole("textbox", { name: "项目名称" }),
-  ).toBeVisible();
+  const project = preview.getByRole("textbox", { name: locales[0].project });
+  const form = await preview.locator("main").elementHandle();
+  const toolbar = page.getByRole("button", { name: "Preview language" });
+  const language = preview.getByTestId("language");
+  await project.fill("Sample project");
+  await preview.getByTestId("text").fill("Draft notes");
+  await preview.getByTestId("password").fill("synthetic-value");
+  await preview.getByRole("checkbox").check();
+  await preview.getByTestId("document-status").selectOption("final");
+  await preview.getByTestId("file").setInputFiles({
+    name: "sample.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("sample file"),
+  });
+
+  async function switchToolbar(locale: TestLocale) {
+    await toolbar.click();
+    await page.getByText(locale.toolbar, { exact: true }).click();
+  }
+
+  async function expectForm(locale: TestLocale, value: string, invalid = false) {
+    await expect(preview.locator("html")).toHaveAttribute("lang", locale.lang);
+    expect(await form.evaluate((element) => element.isConnected)).toBe(true);
+    const name = preview.getByRole("textbox", { name: locale.project });
+    await expect(name).toHaveValue(value);
+    await expect(name).toHaveAccessibleDescription(
+      invalid ? `${locale.help} ${locale.invalid}` : locale.help,
+    );
+    if (invalid) {
+      await expect(name).toHaveAttribute("aria-invalid", "true");
+      await expect(
+        preview.getByText(locale.invalid, { exact: true }),
+      ).toBeVisible();
+    }
+    await expect(
+      preview.getByRole("textbox", { name: locale.notes }),
+    ).toHaveValue("Draft notes");
+    const password = preview.getByLabel(locale.password);
+    await expect(password).toHaveAttribute("type", "password");
+    await expect(password).toHaveValue("synthetic-value");
+    await expect(
+      preview.getByRole("checkbox", { name: locale.includeNotes }),
+    ).toBeChecked();
+    const select = preview.getByTestId("document-status");
+    await expect(select).toHaveValue("final");
+    await expect(
+      select.getByRole("option", { name: locale.final }),
+    ).toHaveJSProperty("selected", true);
+    await expect(preview.getByLabel(locale.file)).toHaveValue(/sample\.txt$/);
+    await expect(language).toHaveValue(locale.lang);
+    await expect(toolbar).toContainText(locale.toolbar);
+  }
+
+  const [en, zh] = locales;
+  await switchToolbar(zh);
+  await expectForm(zh, "Sample project");
+  await switchToolbar(en);
+  await expectForm(en, "Sample project");
+  await project.fill("");
+  await preview.getByTestId("validate").click();
+  await switchToolbar(zh);
+  await expectForm(zh, "", true);
+  await language.selectOption(en.lang);
+  await expectForm(en, "", true);
+  await language.selectOption(zh.lang);
+  await expectForm(zh, "", true);
+  await switchToolbar(en);
+  await expectForm(en, "", true);
 });
 
 for (const locale of locales) {
@@ -198,8 +269,15 @@ for (const locale of locales) {
       await expect(project).toHaveAccessibleDescription(
         `${locale.help} ${locale.invalid}`,
       );
+      await project.press("Space");
+      await expect(project).toHaveValue(" ");
+      await expect(project).toHaveAttribute("aria-invalid", "true");
+      await expect(project).toHaveAccessibleDescription(
+        `${locale.help} ${locale.invalid}`,
+      );
+      await expect(page.getByText(locale.invalid, { exact: true })).toBeVisible();
       await checkAxe(page);
-      await project.fill("Sample project");
+      await project.fill(" Sample project ");
       await expect(project).not.toHaveAttribute("aria-invalid");
       await expect(project).toHaveAccessibleDescription(locale.help);
       await expect(page.getByText(locale.invalid)).toBeHidden();
@@ -225,7 +303,7 @@ for (const locale of locales) {
       await expect(page.locator("html")).toHaveAttribute("lang", other.lang);
       await expect(
         page.getByRole("textbox", { name: other.project }),
-      ).toHaveValue("Sample project");
+      ).toHaveValue(" Sample project ");
       await expect(password).toHaveValue("synthetic-value");
       await expect(text).toHaveValue("draft text");
       await expect(checkbox).toBeChecked();
@@ -379,29 +457,57 @@ for (const locale of locales) {
       await checkAxe(page);
     });
 
-    test("a long Modal stays within a narrow viewport and scrolls to both actions", async ({
+    test("a narrow long Modal keeps its title, opening consequence and actions visible", async ({
       page,
     }) => {
       await page.setViewportSize({ width: 320, height: 250 });
       await openStory(page, "components-modal--long-consequences", locale.lang);
       const dialog = page.getByRole("dialog");
+      const title = dialog.getByRole("heading", { name: locale.title });
+      const description = dialog.getByText(locale.description, { exact: false });
       const cancel = dialog.getByRole("button", { name: locale.cancel });
+      const confirm = dialog.getByRole("button", { name: locale.delete });
       await expect(cancel).toBeFocused();
-      await expect(cancel).toBeInViewport();
+      await expect(cancel).toBeInViewport({ ratio: 1 });
+      await expect(title).toBeInViewport({ ratio: 1 });
+      await expect(confirm).toBeInViewport({ ratio: 1 });
+      expect(
+        await description.evaluate((element) => {
+          const opening = document.createRange();
+          opening.setStart(element.firstChild!, 0);
+          opening.setEnd(element.firstChild!, 12);
+          const text = opening.getBoundingClientRect();
+          const scrollArea = element.getBoundingClientRect();
+          return (
+            element.scrollTop === 0 &&
+            text.top >= scrollArea.top &&
+            text.bottom <= scrollArea.bottom &&
+            text.bottom <= window.innerHeight
+          );
+        }),
+      ).toBe(true);
+      await page.keyboard.press("Shift+Tab");
+      await expect(description).toBeFocused();
+      await page.keyboard.press("End");
+      await expect
+        .poll(() =>
+          description.evaluate(
+            (element) =>
+              element.scrollTop > 0 &&
+              element.scrollTop + element.clientHeight >= element.scrollHeight - 1,
+          ),
+        )
+        .toBe(true);
+      await expect(title).toBeInViewport({ ratio: 1 });
       await page.keyboard.press("Tab");
-      await expect(
-        dialog.getByRole("button", { name: locale.delete }),
-      ).toBeInViewport();
-      const { width, height, clientHeight, scrollHeight } =
-        await dialog.evaluate((element) => ({
-          ...element.getBoundingClientRect().toJSON(),
-          clientHeight: element.clientHeight,
-          scrollHeight: element.scrollHeight,
-        }));
-      expect(width).toBeLessThan(320);
-      expect(height).toBeLessThan(250);
-      expect(scrollHeight).toBeGreaterThan(clientHeight);
+      await expect(cancel).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(confirm).toBeFocused();
       await checkAxe(page, "dialog");
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByTestId("opener")).toBeFocused();
+      await expect(page.getByTestId("attempts")).toHaveText("0");
     });
   });
 }

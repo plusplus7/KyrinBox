@@ -2,7 +2,7 @@
 
 Review Button, Input, Modal, and Feedback in a standalone Storybook. The catalog demonstrates native controls with sample content and manually settled actions, so pending, error, and recovery states can be inspected without a server or credentials. The preview toolbar switches between English and Simplified Chinese. Input also has an in-canvas language selector for checking live translation while editing.
 
-The preview language updates catalog copy and the document language. Native file-picker captions follow the browser language.
+Both language selectors update the catalog copy and document language in place, including active validation errors. Entered values and selected files stay in the mounted fields. Native file-picker captions follow the browser language.
 
 ## Run and verify
 

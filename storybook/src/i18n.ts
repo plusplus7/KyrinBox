@@ -3,6 +3,9 @@ export type Message = { render: (locale: Locale) => string };
 export type Copy = string | Message;
 
 let locale: Locale = "en";
+let localeSelect: WeakRef<HTMLSelectElement> | undefined;
+
+export const localeRequest = "catalog-locale-request";
 
 export function bilingual(en: string, zh: string): Message {
   return { render: (language) => (language === "zh-CN" ? zh : en) };
@@ -42,10 +45,20 @@ export function setText(element: Element, value: Copy) {
   target.data = value.render(locale);
 }
 
+export function bindLocaleSelect(select: HTMLSelectElement) {
+  localeSelect = new WeakRef(select);
+  select.value = locale;
+  select.addEventListener("change", () => {
+    select.dispatchEvent(new Event(localeRequest, { bubbles: true }));
+  });
+}
+
 export function setLocale(value: unknown) {
   if (value !== "en" && value !== "zh-CN") return;
   locale = value;
   document.documentElement.lang = value;
+  const select = localeSelect?.deref();
+  if (select?.isConnected) select.value = value;
   for (const binding of bindings) {
     const target = binding.target.deref();
     if (target?.isConnected) target.data = binding.message.render(value);

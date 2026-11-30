@@ -27,8 +27,15 @@ The catalog SHALL provide English and Simplified Chinese copy for each component
 
 #### Scenario: Validate and translate a field
 
-- **WHEN** a reviewer validates an empty input, corrects it, and changes the language
-- **THEN** focus moves to the invalid field during validation, correction clears its error, and the field retains the entered value after translation
+- **WHEN** a reviewer validates an empty project name
+- **THEN** focus moves to the field with its associated error
+- **AND** the error remains for whitespace-only input and clears when the name contains a non-whitespace character
+
+#### Scenario: Change the language while editing
+
+- **WHEN** a reviewer switches languages using the Storybook toolbar or the in-canvas selector
+- **THEN** both selectors, the document language, labels, help and any active error reflect the selected language
+- **AND** the same native fields stay mounted with their values, selection, checked state, and chosen file intact
 
 ### Requirement: Safe confirmation
 
@@ -44,6 +51,12 @@ Modal SHALL use a native dialog, focus Cancel initially, keep keyboard focus ins
 - **WHEN** the reviewer confirms with the opener still connected
 - **THEN** the dialog closes and the action runs once
 - **AND** a failed action requires a new confirmation before a retry
+
+#### Scenario: Open a long confirmation in a narrow viewport
+
+- **WHEN** a long confirmation opens at 320 × 250 CSS pixels in English or Simplified Chinese
+- **THEN** the title, start of the consequence, and focused Cancel are visible together
+- **AND** keyboard users can scroll the remaining description and reach both actions
 
 ### Requirement: Announced feedback
 

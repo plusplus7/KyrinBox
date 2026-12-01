@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>KyrinBox · encrypted text</title>
+    <link rel="stylesheet" href="/assets/style.css" />
+    <script defer src="/assets/main.js"></script>
+  </head>
+  <body class="app-shell">
+    <a class="skip-link" href="#main" data-i18n="Skip to content"
+      >Skip to content</a
+    >
+    <nav
+      class="sidebar"
+      id="primary-navigation"
+      data-open="false"
+      aria-label="Main"
+      data-i18n-label="Main"
+      tabindex="0"
+    >
+      <a href="/" class="brand"
+        ><span class="brand-mark" aria-hidden="true"></span
+        ><span>KyrinBox</span></a
+      >
+      <div class="nav-groups">
+        <div class="nav-group">
+          <p class="nav-label" data-i18n="Workspace">Workspace</p>
+          <button type="button" data-view="inbox" data-i18n="Inbox">
+            Inbox
+          </button>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label" data-i18n="Create">Create</p>
+          <button type="button" data-view="new-text" data-i18n="New text">
+            New text
+          </button>
+          <button type="button" data-view="share" data-i18n="One-time share">
+            One-time share
+          </button>
+          <button type="button" data-view="receive" data-i18n="Receive a share">
+            Receive a share
+          </button>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label" data-i18n="Settings">Settings</p>
+          <button type="button" data-view="devices" data-i18n="Devices">
+            Devices
+          </button>
+          <button
+            type="button"
+            data-view="decrypt"
+            data-i18n="Local decryption"
+          >
+            Local decryption
+          </button>
+          <button type="button" data-view="login" data-i18n="Account">
+            Account
+          </button>
+          <button type="button" data-view="about" data-i18n="About">
+            About
+          </button>
+        </div>
+      </div>
+      <div class="instance-info">
+        <span class="instance-label" data-i18n="Connected instance"
+          >Connected instance</span
+        ><code id="instance-origin"></code>
+      </div>
+    </nav>
+    <div class="workspace">
+      <header class="app-header">
+        <div class="location">
+          <button
+            id="menu"
+            type="button"
+            class="menu-toggle"
+            aria-controls="primary-navigation"
+            aria-expanded="false"
+            data-i18n="Menu"
+          >
+            Menu</button
+          ><span class="workspace-label" data-i18n="Text relay">Text relay</span
+          ><span class="location-divider" aria-hidden="true">/</span
+          ><span id="view-label">Inbox</span
+          ><span class="mobile-brand">KyrinBox</span>
+        </div>
+        <div class="header-actions">
+          <select
+            id="language"
+            class="language-select"
+            aria-label="界面语言 / Language"
+          >
+            <option value="zh-CN" lang="zh-CN">中文</option>
+            <option value="en" lang="en">English</option>
+          </select>
+          <button
+            id="lock"
+            type="button"
+            class="button secondary"
+            data-i18n="Lock and clear"
+          >
+            Lock and clear
+          </button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1">
+        <div
+          id="status"
+          class="feedback"
+          tabindex="-1"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        ></div>
+        <div
+          id="load-announcement"
+          class="control-announcement"
+          aria-live="polite"
+          aria-atomic="true"
+        ></div>
+        <div id="app" aria-busy="false"></div>
+      </main>
+    </div>
+  </body>
+</html>

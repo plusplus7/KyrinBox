@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "source": {
+    "commit": "c4e192f1650717fc50e73b1d94ac6712bdab2328",
+    "tree": "cc1c1b4fdd9bf043a18f6995697b5362decbf604"
+  },
+  "recipe": "web/scripts/wasm/qualify.mjs",
+  "toolchain": {
+    "go": "go1.27.4",
+    "goArchiveSHA256": "3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92",
+    "node": "v24.22.3",
+    "nodeArchiveSHA256": "6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c",
+    "npm": "11.19.1",
+    "hostPlatform": "linux/arm64",
+    "corePlatform": "linux/arm64",
+    "coreImage": "emscripten/emsdk:4.0.19@sha256:279719ab2649077c0f7fe862c85e993fa14e046103fbadd3b06862f95a620d7c"
+  },
+  "goBuildVCS": false,
+  "inputs": {
+    "go.mod": "d80920cceb21ca4c24bff43e2620d9935de1b9608038a4a741eb3c011ce809b8",
+    "go.sum": "71d4d254c1ee415dbb24aff505ec7ac0cdb94a157297ad853ccea917f0e81e25",
+    "web/package-lock.json": "194c0702dfdf1c95971aa0f760e0b7a6eae75594a9e9e92b9f49f6371e784206"
+  },
+  "nativeSources": {
+    "libssh-0.12.2.tar.xz": "49560f677d96e3706a904ac2de1116e25f3680937d51e5c92198fcba4a1c1e9f",
+    "libsodium-1.0.22.tar.gz": "adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349",
+    "openssl-3.5.9.tar.gz": "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
+  },
+  "assets": {
+    "assets/fonts/OFL-mono.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+    "assets/fonts/OFL-sans.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+    "assets/fonts/ibm-plex-mono.woff2": "c36f509c0a8f9f85f29cb44bc8701d8a9e0b14c499e77a884f789ead7093a7ac",
+    "assets/fonts/ibm-plex-sans.woff2": "056e4e2459f57a0033c8c9c844ff19d6e42ac8602027803d4345823bcc939818",
+    "assets/fonts/sources.json": "352f8e73a0f5e39bd0229239cc03fc92b7a231fddb43b5a51a92a5ab453889ab",
+    "assets/kyrin-core.js": "dd7679004f033f12ff21f6cccdd3e8c4d9b5bc403e74caa025d7b23130da8924",
+    "assets/kyrin-core.wasm": "a75cd92cd93846242975e943c2b70902f1435c05abf862da1e9efdac751a47ae",
+    "assets/kyrin.wasm": "75a71c67a14c7405b05f532ef36836c444d47ef982a870f04f3b605b57d79809",
+    "assets/libsodium-LICENSE.txt": "508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683",
+    "assets/libssh-LICENSE.txt": "1656186e951db1c010a8485481fa94587f7e53a26d24976bef97945ad0c4df5a",
+    "assets/main.js": "09e8254332fe3645cdc115f24d5beaea18ebd0640b7472cf2c1510090852abbe",
+    "assets/openssl-LICENSE.txt": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+    "assets/style.css": "5a20e794cefcd15376e5b35fc70678811741c328fb434b6e9e57c0101f58becc",
+    "assets/wasm_exec.js": "0c949f4996f9a89698e4b5c586de32249c3b69b7baadb64d220073cc04acba14",
+    "assets/worker.js": "5a47e8bc35550b0a325bac20f439bc1ee9b59264ad98758164895d621b2e9c2e",
+    "index.html": "5621dde509e6f761d348f1816a9bf26f7ea64abfeb9491bf3d1992efeb92cc68"
+  }
+}

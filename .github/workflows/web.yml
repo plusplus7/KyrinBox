@@ -1,0 +1,96 @@
+name: Web verification
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Linux ARM64 tools
+        run: bash web/scripts/wasm/install-linux-arm64.sh "$RUNNER_TEMP/kyrin-tools" >> "$GITHUB_PATH"
+
+      - name: Install native fixture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y build-essential pkg-config libssl-dev libssh-dev libsodium-dev
+
+      - name: Validate all OpenSpec changes and specifications
+        run: npm exec --yes --package=@fission-ai/openspec@2.0.0 -- openspec validate --all --strict
+
+      - name: Build qualified console and server from this checkout
+        id: qualify
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p build
+          node web/scripts/wasm/qualify.mjs build/web-qualification 2>&1 | tee build/web-qualification.log
+
+      - name: Smoke-test the source-built server and accepted asset digests
+        run: bash web/scripts/wasm/check-qualified.sh build/web-qualification smoke
+
+      - name: Install locked product Storybook dependencies
+        id: product_install
+        run: npm --prefix storybook-product ci --ignore-scripts
+
+      - name: Install locked application browsers
+        id: browsers
+        run: npm --prefix build/web-qualification/source/web exec -- playwright install --with-deps chromium webkit
+
+      - name: Run full Chromium app tests over verified fixture TLS
+        run: bash web/scripts/wasm/check-qualified.sh build/web-qualification chromium
+
+      - name: Run focused WebKit Inbox regressions over verified fixture TLS
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: bash web/scripts/wasm/check-qualified.sh build/web-qualification webkit
+
+      - name: Build product Storybook and run interactions and axe
+        if: ${{ !cancelled() && steps.product_install.outcome == 'success' && steps.browsers.outcome == 'success' }}
+        run: npm --prefix storybook-product test
+
+      - name: Retain source qualification record
+        if: ${{ !cancelled() && steps.qualify.outcome != 'skipped' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.1
+        with:
+          name: web-source-qualification
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            build/web-qualification.log
+            build/web-qualification/browser-assets.json
+
+      - name: Retain failed application browser diagnostics
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.1
+        with:
+          name: web-app-browser-diagnostics
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            build/web-qualification/source/web/playwright-report-*/
+            build/web-qualification/source/web/test-results-*/
+
+      - name: Retain failed product-component diagnostics
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.1
+        with:
+          name: web-product-component-diagnostics
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            storybook-product/playwright-report/
+            storybook-product/test-results/

@@ -66,3 +66,17 @@ src/web/html/status/
 
 # RSA pem
 *.pem
+
+# New runtime tooling and build output
+!go.mod
+web/node_modules/
+build/
+*.sqlite
+*.sqlite-*
+web/test-results/
+web/playwright-report/
+
+# Local OAuth credentials
+.env
+.env.*
+deploy/.env.local

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test("an unconfigured instance offers no fake QQ login button", async ({
@@ -137,59 +137,160 @@ test("login URL preserves other configured provider links", async ({
   ).toHaveCount(0);
 });
 
-for (const mark of ["available", "missing", "disabled"] as const) {
+const qqImagePath = "/site-assets/qq-login.png";
+const providerIDs = ["github", "google", "qq"] as const;
+const originalOrder = providerIDs.map(providerPath);
+const imageOrder = ["qq", "github", "google"].map(providerPath);
+
+function providerPath(provider: string) {
+  return "/api/v1/auth/" + provider + "/start";
+}
+
+function providerLink(page: Page, provider: string) {
+  return page.locator(`.provider-actions a[href="${providerPath(provider)}"]`);
+}
+
+function expectProviderOrder(page: Page, order: readonly string[]) {
+  return expect.poll(() =>
+    page.locator(".provider-actions a").evaluateAll((links) =>
+      links.map((link) => link.getAttribute("href")),
+    ),
+  ).toEqual(order);
+}
+
+async function syntheticMark(page: Page, width = 230) {
+  const png = await page.evaluate((width) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = 48;
+    canvas.getContext("2d")!.fillRect(10, 10, 30, 20);
+    return canvas.toDataURL().split(",")[1];
+  }, width);
+  return Buffer.from(png, "base64");
+}
+
+function mockProviders(
+  page: Page,
+  providers: readonly string[] = providerIDs,
+  markAvailable = true,
+) {
+  return page.route("**/api/v1/session", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      json: { ...(await response.json()), providers, qq_mark_available: markAvailable },
+    });
+  });
+}
+
+for (const mark of ["available", "missing", "error", "wrong-size", "absent", "disabled"] as const) {
   test(`site QQ image ${mark} keeps one accessible entry and the expected provider order`, async ({ page }) => {
-    const providers = mark === "disabled" ? ["github", "google"] : ["github", "google", "qq"];
-    await page.route("**/api/v1/session", async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({ json: { ...(await response.json()), providers, qq_mark_available: true } });
-    });
-    const png = await page.evaluate(() => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 230;
-      canvas.height = 48;
-      canvas.getContext("2d")!.fillRect(10, 10, 30, 20);
-      return canvas.toDataURL().split(",")[1];
-    });
+    const providers = mark === "disabled" ? ["github", "google"] : providerIDs;
+    await mockProviders(page, providers, mark !== "absent");
+    const png = await syntheticMark(page, mark === "wrong-size" ? 229 : 230);
     let requestCount = 0;
-    await page.route("**/site-assets/qq-login.png", (route) => {
+    await page.route("**" + qqImagePath, (route) => {
       requestCount++;
-      return mark === "available"
-        ? route.fulfill({ contentType: "image/png", body: Buffer.from(png, "base64") })
-        : route.fulfill({ status: 404 });
+      if (mark === "missing") return route.fulfill({ status: 404 });
+      if (mark === "error") return route.abort();
+      return route.fulfill({ contentType: "image/png", body: png });
     });
     await page.setViewportSize({ width: 375, height: 844 });
     await page.goto("/login");
-    const links = page.locator(".provider-actions a");
-    const ordered = mark === "available" ? ["qq", "github", "google"] : providers;
-    await expect.poll(() => links.evaluateAll((nodes) =>
-      nodes.map((node) => node.getAttribute("href")!.split("/").at(-2)),
-    )).toEqual(ordered);
-    const qq = page.locator('a[href="/api/v1/auth/qq/start"]');
+    await expectProviderOrder(page, mark === "available" ? imageOrder : providers.map(providerPath));
+    const qq = providerLink(page, "qq");
     if (mark === "disabled") {
       await expect(qq).toHaveCount(0);
       expect(requestCount).toBe(0);
       return;
     }
-    await expect.poll(() => requestCount).toBe(1);
+    if (mark === "absent") {
+      expect(requestCount).toBe(0);
+    } else {
+      await expect.poll(() => requestCount).toBe(1);
+    }
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(qq).toHaveAccessibleName("Continue with QQ");
+    await expect(qq).toHaveAttribute("href", providerPath("qq"));
     if (mark === "available") {
-      await expect(qq).toHaveAccessibleName("QQ登录");
-      await expect(qq.locator("img")).toHaveAttribute("src", "/site-assets/qq-login.png");
+      await expect(qq.locator("img")).toHaveAttribute("src", qqImagePath);
+      await expect(qq.locator("img")).toHaveAttribute("alt", "");
       const bounds = (await qq.boundingBox())!;
       expect([bounds.width, bounds.height]).toEqual([230, 48]);
+      expect(bounds.y + bounds.height).toBeLessThan(844);
     } else {
-      await expect(qq).toHaveAccessibleName("Continue with QQ");
       await expect(qq.locator("img")).toHaveCount(0);
     }
-    await page.getByRole("combobox", { name: "界面语言 / Language", exact: true }).selectOption("zh-CN");
-    await expect(qq).toHaveAccessibleName(mark === "available" ? "QQ登录" : "使用 QQ 登录");
-    if (mark === "available") await expect(qq.locator("img")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+
+    const language = page.getByRole("combobox", { name: "界面语言 / Language", exact: true });
+    for (const [locale, name] of [["zh-CN", "使用 QQ 登录"], ["en", "Continue with QQ"]]) {
+      await language.selectOption(locale);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(qq).toHaveAccessibleName(name);
+      await expect(qq).toHaveAttribute("href", providerPath("qq"));
+      if (mark === "available") await expect(qq.locator("img")).toBeVisible();
+    }
+    await expectProviderOrder(page, mark === "available" ? imageOrder : originalOrder);
     expect((await new AxeBuilder({ page }).include(".account-panel").analyze()).violations).toEqual([]);
-    await page.route("**/api/v1/auth/qq/start", (route) =>
+    await page.route("**" + providerPath("qq"), (route) =>
       route.fulfill({ body: "synthetic authorization endpoint" }),
     );
     await qq.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/api\/v1\/auth\/qq\/start$/);
   });
+}
+
+for (const focusedProvider of providerIDs) {
+  for (const key of ["Tab", "Shift+Tab"] as const) {
+    test(`late QQ image preserves ${key} traversal from ${focusedProvider}`, async ({ page, browserName }) => {
+      // macOS WebKit uses Option+Tab for navigation through links with its default preferences.
+      const pressTab = (shortcut: string) =>
+        page.keyboard.press(browserName === "webkit" && process.platform === "darwin"
+          ? "Alt+" + shortcut
+          : shortcut);
+      await mockProviders(page);
+      const png = await syntheticMark(page);
+      const imageReady = Promise.withResolvers<void>();
+      await page.route("**" + qqImagePath, async (route) => {
+        await imageReady.promise;
+        await route.fulfill({ contentType: "image/png", body: png });
+      });
+      try {
+        await page.goto("/login", { waitUntil: "domcontentloaded" });
+        await expectProviderOrder(page, originalOrder);
+        const qq = providerLink(page, "qq");
+        await expect(qq).toHaveAccessibleName("Continue with QQ");
+        const focusedLink = providerLink(page, focusedProvider);
+        await focusedLink.focus();
+        imageReady.resolve();
+        await expect(qq.locator("img")).toBeVisible();
+        await expectProviderOrder(page, originalOrder);
+        await expect(focusedLink).toBeFocused();
+        await expect(qq).toHaveAccessibleName("Continue with QQ");
+
+        const index = providerIDs.indexOf(focusedProvider);
+        const remaining = key === "Tab"
+          ? providerIDs.slice(index + 1)
+          : providerIDs.slice(0, index).reverse();
+        for (const provider of remaining) {
+          await pressTab(key);
+          await expect(providerLink(page, provider)).toBeFocused();
+          await expectProviderOrder(page, originalOrder);
+        }
+        await pressTab(key);
+        await expectProviderOrder(page, imageOrder);
+
+        // Walk back across the group in its new order.
+        const reentryKey = key === "Tab" ? "Shift+Tab" : "Tab";
+        const reentryOrder = key === "Tab" ? ["google", "github", "qq"] : ["qq", "github", "google"];
+        for (const provider of reentryOrder) {
+          await pressTab(reentryKey);
+          await expect(providerLink(page, provider)).toBeFocused();
+        }
+      } finally {
+        imageReady.resolve();
+      }
+    });
+  }
 }

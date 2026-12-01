@@ -26,6 +26,15 @@ func TestLoadAndServeSyntheticMark(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Run("reject symlink to valid image", func(t *testing.T) {
+		link := filepath.Join(filepath.Dir(path), "link.png")
+		if err := os.Symlink(path, link); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := load(link, hex.EncodeToString(sum[:])); err == nil {
+			t.Fatal("symlink to valid image accepted")
+		}
+	})
 	// The handler serves the validated bytes, independent of later file changes.
 	if err := os.WriteFile(path, []byte("replacement"), 0600); err != nil {
 		t.Fatal(err)
@@ -76,12 +85,6 @@ func TestLoadRejectsNonRegularAndWrongDimensions(t *testing.T) {
 	for _, invalid := range []string{path, dir, filepath.Join(dir, "missing"), "https://asset.test/image.png"} {
 		if _, err := load(invalid, hex.EncodeToString(sum[:])); err == nil {
 			t.Fatal("invalid input accepted")
-		}
-	}
-	link := filepath.Join(dir, "link.png")
-	if os.Symlink(path, link) == nil {
-		if _, err := load(link, hex.EncodeToString(sum[:])); err == nil {
-			t.Fatal("symlink accepted")
 		}
 	}
 }

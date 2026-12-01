@@ -427,11 +427,12 @@ function login() {
   const providerActions = el("div", undefined, account);
   providerActions.className = "provider-actions";
   for (const provider of providers) {
+    const label = m("Continue with {provider}", {
+      provider: provider === "qq" ? "QQ" : provider === "google" ? "Google" : "GitHub",
+    });
     const link = buttonLink(
       providerActions,
-      m("Continue with {provider}", {
-        provider: provider === "qq" ? "QQ" : provider === "google" ? "Google" : "GitHub",
-      }),
+      label,
       "/api/v1/auth/" + provider + "/start",
     );
     if (provider === "qq" && qqMarkAvailable) {
@@ -440,12 +441,26 @@ function login() {
       image.addEventListener("load", () => {
         if (!link.isConnected || image.naturalWidth !== 230 || image.naturalHeight !== 48)
           return;
-        const focused = document.activeElement === link;
         link.className = "qq-login";
-        link.setAttribute("aria-label", "QQ登录");
+        setAttributeText(link, "aria-label", label);
         link.replaceChildren(image);
-        providerActions.prepend(link);
-        if (focused) link.focus({ preventScroll: true });
+        if (!providerActions.contains(document.activeElement)) {
+          providerActions.prepend(link);
+          return;
+        }
+
+        // Keep the current Tab sequence until focus leaves the provider links.
+        const reorderAfterDeparture = (event: FocusEvent) => {
+          if (event.relatedTarget instanceof Node && providerActions.contains(event.relatedTarget))
+            return;
+          // Focus may still be in transit when focusout fires.
+          setTimeout(() => {
+            if (providerActions.contains(document.activeElement)) return;
+            providerActions.removeEventListener("focusout", reorderAfterDeparture);
+            if (link.isConnected) providerActions.prepend(link);
+          }, 0);
+        };
+        providerActions.addEventListener("focusout", reorderAfterDeparture);
       }, { once: true });
       image.src = "/site-assets/qq-login.png";
     }

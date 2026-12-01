@@ -88,8 +88,14 @@ When QQ is configured, the anonymous login page SHALL display a localized native
 
 #### Scenario: Configured exact site-provided QQ image
 - **WHEN** QQ is enabled and the site supplies the validated original 230 × 48 PNG at startup
-- **THEN** the login page displays the original image as a named, keyboard-operable link through a fixed same-origin URL, with QQ first and the other providers in their original relative order
+- **THEN** the login page displays the original image as a keyboard-operable link through a fixed same-origin URL, with QQ first and the other providers in their original relative order once focus is outside the provider group
+- **AND** the link retains the same localized accessible name and authorization URL as the text entry, and updates its name when the visitor switches the page language
 - **AND** the deployment supplies the PNG separately from source, build, release and public test artifacts
+
+#### Scenario: Valid QQ image arrives during provider navigation
+- **WHEN** the valid image loads while focus is within the provider group
+- **THEN** the image updates without moving the focused link or changing the forward and backward focus sequence within the group
+- **AND** QQ moves first after focus leaves the group, preserving the other providers' relative order
 
 #### Scenario: Missing, invalid or unavailable QQ image
 - **WHEN** QQ is enabled and the image is missing, fails validation or cannot be displayed

@@ -8,6 +8,8 @@ if (process.env.KYRIN_CORE_PREBUILT !== "1") {
   const docker = process.env.DOCKER || "docker";
   const downloads = path.resolve(process.env.KYRIN_WASM_DOWNLOADS || "../build/wasm-cache");
   fs.mkdirSync(downloads, { recursive: true });
+  // The host build also writes to this directory after the container exits.
+  fs.mkdirSync(path.join(root, "web/dist/assets"), { recursive: true });
   execFileSync(docker, [
     "run", "--rm", "--platform", toolchain.corePlatform,
     "-v", `${root}:/src`, "-v", `${downloads}:/cache`,

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": {
-    "commit": "4939b56cb29c6a4d4299bf5ab21077c62b41be39",
-    "tree": "eff0174a9874f628972ab65f3f9e942c6d45c58f"
+    "commit": "3272e436d74848f35ccf4f45a558c9d2f32434e3",
+    "tree": "511feca25aa3c67bb9d1459ab3458d633f6bc867"
   },
   "recipe": "web/scripts/wasm/qualify.mjs",
   "toolchain": {
@@ -37,9 +37,9 @@
     "assets/kyrin.wasm": "75a71c67a14c7405b05f532ef36836c444d47ef982a870f04f3b605b57d79809",
     "assets/libsodium-LICENSE.txt": "508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683",
     "assets/libssh-LICENSE.txt": "1656186e951db1c010a8485481fa94587f7e53a26d24976bef97945ad0c4df5a",
-    "assets/main.js": "68044e1c129f0acedf912f9a06ab59e5732ca6ac6218441c9c2860daefb33fd7",
+    "assets/main.js": "3ad31a437571f45d8cfaadc5ce3808027a24073318ed2b3f8ab366fc8c87aa40",
     "assets/openssl-LICENSE.txt": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
-    "assets/style.css": "280e32b5538f66329fd72e0199db39980ee55dd45293cabf0ff5606cb09e9990",
+    "assets/style.css": "5a20e794cefcd15376e5b35fc70678811741c328fb434b6e9e57c0101f58becc",
     "assets/wasm_exec.js": "0c949f4996f9a89698e4b5c586de32249c3b69b7baadb64d220073cc04acba14",
     "assets/worker.js": "5a47e8bc35550b0a325bac20f439bc1ee9b59264ad98758164895d621b2e9c2e",
     "index.html": "5621dde509e6f761d348f1816a9bf26f7ea64abfeb9491bf3d1992efeb92cc68"

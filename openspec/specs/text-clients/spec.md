@@ -85,3 +85,17 @@ When QQ is configured, the anonymous login page SHALL display a localized native
 #### Scenario: Unconfigured QQ entry
 - **WHEN** an anonymous visitor opens the login page without QQ credentials configured
 - **THEN** no clickable QQ login placeholder is offered and anonymous sharing remains available
+
+#### Scenario: Configured exact site-provided QQ image
+- **WHEN** QQ is enabled and the site supplies the validated original 230 × 48 PNG at startup
+- **THEN** the login page displays the original image as a named, keyboard-operable link through a fixed same-origin URL, with QQ first and the other providers in their original relative order
+- **AND** the deployment supplies the PNG separately from source, build, release and public test artifacts
+
+#### Scenario: Missing, invalid or unavailable QQ image
+- **WHEN** QQ is enabled and the image is missing, fails validation or cannot be displayed
+- **THEN** the localized text link remains usable with the existing provider order, and initiating it uses the same authorization endpoint
+- **AND** the browser is not given a filesystem path, external image URL or credentials
+
+#### Scenario: QQ disabled with an image configured
+- **WHEN** QQ is disabled
+- **THEN** the optional image is neither loaded by the server nor served, and no QQ login entry is offered

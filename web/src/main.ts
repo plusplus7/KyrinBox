@@ -43,6 +43,7 @@ type Session = {
 };
 let session: Session | undefined;
 let sessionChecked = false;
+let qqMarkAvailable = false;
 let providers: string[] = ["google", "github"];
 let pin: any;
 let imported: { fingerprint: string; public_key: string } | undefined;
@@ -426,13 +427,28 @@ function login() {
   const providerActions = el("div", undefined, account);
   providerActions.className = "provider-actions";
   for (const provider of providers) {
-    buttonLink(
+    const link = buttonLink(
       providerActions,
       m("Continue with {provider}", {
         provider: provider === "qq" ? "QQ" : provider === "google" ? "Google" : "GitHub",
       }),
       "/api/v1/auth/" + provider + "/start",
     );
+    if (provider === "qq" && qqMarkAvailable) {
+      const image = new Image(230, 48);
+      image.alt = "";
+      image.addEventListener("load", () => {
+        if (!link.isConnected || image.naturalWidth !== 230 || image.naturalHeight !== 48)
+          return;
+        const focused = document.activeElement === link;
+        link.className = "qq-login";
+        link.setAttribute("aria-label", "QQ登录");
+        link.replaceChildren(image);
+        providerActions.prepend(link);
+        if (focused) link.focus({ preventScroll: true });
+      }, { once: true });
+      image.src = "/site-assets/qq-login.png";
+    }
   }
   if (!providers.length)
     note(
@@ -2024,6 +2040,7 @@ async function navigate(
         providers = data.providers.filter((provider) =>
           ["google", "github", "qq"].includes(provider),
         );
+        qqMarkAvailable = data.qq_mark_available === true;
         session = data.account ? data : undefined;
         sessionChecked = true;
       } catch {
@@ -2062,7 +2079,7 @@ async function navigate(
     }
   }
 }
-async function lookupSession(): Promise<Session & { providers: string[] }> {
+async function lookupSession(): Promise<Session & { providers: string[]; qq_mark_available?: boolean }> {
   const data = await api("/api/v1/session");
   if (
     typeof data?.account !== "string" ||

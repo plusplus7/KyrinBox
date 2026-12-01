@@ -289,3 +289,58 @@ func runBackup(source, snapshot string) error {
 		return ""
 	})
 }
+
+func TestQQMarkUnavailableKeepsProviderBehavior(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		s, err := store.Open(":memory:")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer s.Close()
+		readImageConfig := false
+		get := func(k string) string {
+			switch k {
+			case "KYRIN_ORIGIN":
+				return "https://box.test"
+			case "KYRIN_QQ_LOGIN_IMAGE":
+				readImageConfig = true
+				return filepath.Join(t.TempDir(), "missing.png")
+			case "KYRIN_QQ_CLIENT_ID":
+				if enabled {
+					return "1000000000"
+				}
+			case "KYRIN_QQ_CLIENT_SECRET":
+				if enabled {
+					return "synthetic-key"
+				}
+			}
+			return ""
+		}
+		c, err := hosting.Load(get)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h, err := application(s, c, get)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if readImageConfig != enabled {
+			t.Fatal("asset configuration should only be read when QQ is enabled")
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "https://box.test/api/v1/session", nil))
+		var body struct {
+			Providers []string `json:"providers"`
+			Mark      bool     `json:"qq_mark_available"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil || body.Mark ||
+			(len(body.Providers) == 1 && body.Providers[0] == "qq") != enabled {
+			t.Fatal("unexpected session capabilities")
+		}
+		w = httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "https://box.test/site-assets/qq-login.png", nil))
+		if w.Code != 404 || strings.Contains(w.Body.String(), "missing.png") {
+			t.Fatal("unavailable image should return a generic 404")
+		}
+	}
+}

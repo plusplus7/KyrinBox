@@ -1296,6 +1296,13 @@ footer {
   max-width: 340px;
   margin-block: var(--space-6);
 }
+.provider-actions .qq-login {
+  display: block;
+  width: 230px;
+}
+.qq-login img {
+  display: block;
+}
 .oauth-profile {
   display: flex;
   align-items: center;

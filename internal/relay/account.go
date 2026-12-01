@@ -22,9 +22,10 @@ import (
 )
 
 type Config struct {
-	Origin    string
-	Providers map[string]auth.Provider
-	Now       func() time.Time
+	Origin          string
+	Providers       map[string]auth.Provider
+	QQMarkAvailable bool
+	Now             func() time.Time
 }
 type principalKey struct{}
 type credentialKey struct{}
@@ -136,6 +137,9 @@ func HandlerWithConfig(s *store.Store, c Config) http.Handler {
 		sort.Strings(providers)
 		p := principal(r)
 		body := map[string]any{"account": p.Account, "csrf_token": p.CSRF, "providers": providers}
+		if _, qq := c.Providers["qq"]; qq && c.QQMarkAvailable {
+			body["qq_mark_available"] = true
+		}
 		if p.Profile != nil {
 			body["profile"] = p.Profile
 		}

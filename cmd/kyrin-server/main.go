@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"kyrinbox/internal/auth"
 	"kyrinbox/internal/hosting"
+	"kyrinbox/internal/qqmark"
 	"kyrinbox/internal/relay"
 	"kyrinbox/internal/store"
 	"kyrinbox/web"
@@ -49,8 +50,23 @@ func application(s *store.Store, c hosting.Config, get func(string) string) (htt
 	s.SetLimits(c.AccountBytes, c.GlobalBytes, c.MaxDevices)
 	s.SetActiveSharesPerSource(c.ActiveSharesPerSource)
 	s.SetTextLimit(c.TextBytes)
-	api := relay.HandlerWithConfig(s, relay.Config{Origin: c.Origin, Providers: providers})
 	mux := http.NewServeMux()
+	var mark http.Handler
+	if _, qq := providers["qq"]; qq {
+		if path := get("KYRIN_QQ_LOGIN_IMAGE"); path != "" {
+			var err error
+			mark, err = qqmark.Load(path)
+			if err != nil {
+				log.Print("QQ login image unavailable; using the text link")
+			}
+		}
+	}
+	if mark != nil {
+		mux.Handle(qqmark.Path, mark)
+	}
+	api := relay.HandlerWithConfig(s, relay.Config{
+		Origin: c.Origin, Providers: providers, QQMarkAvailable: mark != nil,
+	})
 	mux.Handle("/api/", api)
 	mux.Handle("/", web.Handler())
 	return hosting.Limit(mux, c.Limits, time.Now), nil

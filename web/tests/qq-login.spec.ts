@@ -136,3 +136,60 @@ test("login URL preserves other configured provider links", async ({
     page.getByRole("link", { name: "Continue with QQ", exact: true }),
   ).toHaveCount(0);
 });
+
+for (const mark of ["available", "missing", "disabled"] as const) {
+  test(`site QQ image ${mark} keeps one accessible entry and the expected provider order`, async ({ page }) => {
+    const providers = mark === "disabled" ? ["github", "google"] : ["github", "google", "qq"];
+    await page.route("**/api/v1/session", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ json: { ...(await response.json()), providers, qq_mark_available: true } });
+    });
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 230;
+      canvas.height = 48;
+      canvas.getContext("2d")!.fillRect(10, 10, 30, 20);
+      return canvas.toDataURL().split(",")[1];
+    });
+    let requestCount = 0;
+    await page.route("**/site-assets/qq-login.png", (route) => {
+      requestCount++;
+      return mark === "available"
+        ? route.fulfill({ contentType: "image/png", body: Buffer.from(png, "base64") })
+        : route.fulfill({ status: 404 });
+    });
+    await page.setViewportSize({ width: 375, height: 844 });
+    await page.goto("/login");
+    const links = page.locator(".provider-actions a");
+    const ordered = mark === "available" ? ["qq", "github", "google"] : providers;
+    await expect.poll(() => links.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("href")!.split("/").at(-2)),
+    )).toEqual(ordered);
+    const qq = page.locator('a[href="/api/v1/auth/qq/start"]');
+    if (mark === "disabled") {
+      await expect(qq).toHaveCount(0);
+      expect(requestCount).toBe(0);
+      return;
+    }
+    await expect.poll(() => requestCount).toBe(1);
+    if (mark === "available") {
+      await expect(qq).toHaveAccessibleName("QQ登录");
+      await expect(qq.locator("img")).toHaveAttribute("src", "/site-assets/qq-login.png");
+      const bounds = (await qq.boundingBox())!;
+      expect([bounds.width, bounds.height]).toEqual([230, 48]);
+    } else {
+      await expect(qq).toHaveAccessibleName("Continue with QQ");
+      await expect(qq.locator("img")).toHaveCount(0);
+    }
+    await page.getByRole("combobox", { name: "界面语言 / Language", exact: true }).selectOption("zh-CN");
+    await expect(qq).toHaveAccessibleName(mark === "available" ? "QQ登录" : "使用 QQ 登录");
+    if (mark === "available") await expect(qq.locator("img")).toBeVisible();
+    expect((await new AxeBuilder({ page }).include(".account-panel").analyze()).violations).toEqual([]);
+    await page.route("**/api/v1/auth/qq/start", (route) =>
+      route.fulfill({ body: "synthetic authorization endpoint" }),
+    );
+    await qq.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/api\/v1\/auth\/qq\/start$/);
+  });
+}
